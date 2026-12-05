@@ -1,93 +1,173 @@
-# Clinic Ops Agent — a nightly KPI brief, built on cloud AI agents
+# Clinic Ops Agent
 
-A production system I built and operate for a medical clinic: every evening at 22:00 local
-time, a scheduled cloud AI agent gathers the day's business data from the CRM and the open
-web, writes an executive KPI brief, and emails it to the owners — with zero dependence on
-anyone's laptop being open.
+**A scheduled cloud AI agent that compiles a nightly executive KPI brief for a medical clinic's owners — CRM activity, ad attribution, lead-SLA compliance, and reputation monitoring — delivered by email with zero laptop dependency, using a single-agent ReAct-style tool loop and a deterministic delivery relay.**
 
-This repo is a **sanitized showcase**: same architecture and code as production, with all
-identifiers, credentials, and business data replaced by placeholders and environment
-variables.
+Sanitized showcase of a production system: identical architecture and code, with every
+credential, identifier, and business figure replaced by placeholders or fictional data.
 
-## What the nightly brief contains
+---
 
-| Section | Source |
-|---|---|
-| KPI table: new leads by channel + **ad attribution** (Meta CTWA / Google Ads / organic) | CRM contact properties written by a custom attribution pipeline |
-| Sales activity per salesperson (calls, connect rate, follow-up notes) | CRM engagements |
-| Deal movements per pipeline stage, wins/losses with amounts | CRM per-stage entry timestamps |
-| **Yesterday's cohort follow-through** — did yesterday's leads get worked? Anyone still untouched is flagged by name and owner | CRM lead-status re-check |
-| Inbound patient messages (WhatsApp/Instagram), unanswered ones flagged | Messaging-integration notes |
-| Patient-forum and web mentions of the clinic | Direct fetch + web search |
-| Key issues observed (evidence-based) + needs-attention actions | Synthesized by the agent |
+## 1. Executive summary & business problem
 
-## Architecture
+A clinic owner managing remotely needs one answer every evening: *what happened today,
+and what is slipping?* The raw signals exist but are scattered — CRM records, WhatsApp
+and Instagram messages logged as free-text notes (in Turkish), per-stage deal
+timestamps, patient forums, review sites. Before this system, assembling that picture
+meant manual CRM spelunking or not knowing.
+
+**Why deterministic code alone fails here:** half the signal is semi-structured text
+requiring judgment — classifying a Turkish DM as a price inquiry versus a complication
+worry, deciding whether a lead was "actually worked" from note fragments, spotting a
+reputational mention in a forum thread. **Why a single LLM call fails:** the data
+spans 8–12 dependent queries whose follow-ups depend on earlier results (cohort
+re-checks, pagination, source failures), plus live web access. The fit is an agent
+with scripted goals and flexible execution, bounded by hard guardrails.
+
+**Impact:** [INSERT METRIC: owner hours saved/week], [INSERT METRIC: median
+first-response time to leads before/after cohort flagging], [INSERT METRIC: untouched
+leads per week trend]. Qualitatively: paid-ad leads that received no same-day contact
+are now named in writing every evening, with an owner.
+
+## 2. Architecture & execution flow
 
 ```mermaid
 flowchart LR
-    CRON[Cloud scheduler<br/>daily cron, UTC] --> AGENT[Cloud AI agent<br/>sandboxed, ephemeral]
-    AGENT -- MCP connector --> CRM[(CRM<br/>contacts, deals,<br/>calls, notes)]
-    AGENT -- allowlisted egress --> FORUM[Patient forum<br/>server-rendered HTML]
-    AGENT -- built-in tool --> WS[Web search]
-    AGENT -- "POST /send-brief<br/>(bearer-style token)" --> RELAY[Relay service<br/>FastAPI on PaaS,<br/>always-on]
-    RELAY -- "Gmail API<br/>(send-only OAuth)" --> INBOX[Owners' inboxes]
-    AGENT -. fallback on send failure .-> PUSH[Mobile push<br/>notification]
+    CRON["Scheduler<br/>cron 0 19 * * * UTC<br/>= 22:00 clinic time, no DST drift"] --> SBX
+
+    subgraph SBX["Ephemeral sandbox (≈90 s lifetime)"]
+        AGENT["AI agent<br/>prompt = full system spec<br/>(prompts/daily-brief.template.md)"]
+    end
+
+    AGENT -- "MCP connector<br/>(platform-held auth)" --> CRM[("CRM<br/>contacts · deals ·<br/>calls · notes · tasks")]
+    AGENT -- "egress allowlist" --> FORUM["Patient forum<br/>(server-rendered HTML)"]
+    AGENT -- "built-in tool" --> WS["Web search"]
+
+    AGENT -- "POST /send-brief<br/>X-Brief-Token (weak secret)" --> RELAY["Delivery relay<br/>src/relay/main.py<br/>FastAPI, always-on PaaS"]
+    RELAY -- "refresh→access token" --> OAUTH["Google OAuth"]
+    RELAY -- "messages.send<br/>(send-only scope)" --> INBOX["Fixed recipients<br/>(env, never request)"]
+
+    AGENT -. "on send failure:<br/>retry ×1, then" .-> PUSH["Mobile push<br/>to account owner"]
 ```
 
-Key components:
+**Step-by-step, one nightly run:**
 
-- **Cloud agent (scheduled "routine")** — fires on cron in an isolated sandbox. Its prompt
-  is fully self-contained ([prompts/daily-brief.template.md](prompts/daily-brief.template.md)):
-  tool constraints, data-gathering recipes, the exact report format, and delivery
-  instructions, because each run starts with zero context.
-- **Relay service** ([relay/](relay/)) — the sandbox cannot hold mail credentials, so the
-  agent POSTs finished markdown to a tiny authenticated endpoint on an always-on PaaS
-  instance, which renders HTML and sends via the Gmail API.
-- **Helper scripts** ([scripts/](scripts/)) — stdlib-only Python for Search Console
-  snapshots, Gmail sending, and conversation response-time (SLA) measurement.
+1. **Fire & boot** — cron fires at 19:00 UTC; the platform allocates a clean sandbox.
+   No state survives between runs; the prompt in
+   [`prompts/daily-brief.template.md`](prompts/daily-brief.template.md) carries the
+   entire job: tool constraints, query recipes, report format, delivery steps.
+2. **Gather (tool loop)** — 8–12 CRM calls via the MCP connector: SQL-style aggregates
+   (calls per rep), record searches (note bodies, attribution properties), and a
+   timestamp-window query re-fetching *yesterday's* lead cohort to check current
+   status. In parallel: a direct fetch of the patient forum's recent-posts pages
+   (through the sandbox egress allowlist) and four web searches for clinic mentions.
+3. **Synthesize** — leads classified by attribution properties (Meta click-to-WhatsApp
+   ad ID → Meta; gclid/paid-search source → Google Ads); cohort members bucketed by a
+   lead-status funnel map; automation tasks separated from human activity by title
+   pattern; the brief written to a fixed 9-section format with evidence-backed
+   "key issues."
+4. **Deliver** — the agent POSTs `{subject, markdown}` to the relay with a shared-secret
+   header. The relay authenticates (constant-time compare), validates, renders HTML,
+   exchanges its stored refresh token for a 1-hour access token, and sends via the
+   Gmail API to recipients fixed server-side.
+5. **Degrade loudly** — on send failure: one retry, then a mobile push notification
+   carrying the digest and an explicit FAILED label. The full brief also lands in the
+   run transcript regardless. A failed data source never kills the report; it becomes
+   a one-line note in its section.
 
-## Design decisions worth asking me about
+## 3. Product & engineering trade-offs
 
-1. **Recipients are hard-coded server-side.** The relay ignores any recipient in the
-   request. Even a leaked relay token can only send the brief to the two intended inboxes —
-   the blast radius of the secret is "annoying," not "dangerous."
-2. **Degraded delivery beats silent failure.** If the email send fails, the agent pushes a
-   mobile notification with the digest the same evening and says *why* at the top. This is
-   how a real incident surfaced (see [POSTMORTEM.md](POSTMORTEM.md)).
-3. **The sandbox's egress allowlist is a feature, not an obstacle.** The cloud agent can
-   only reach the CRM connector, web search, and two explicitly allowlisted hosts. Getting
-   delivery working *within* that policy (rather than around it) shaped the relay design.
-4. **Timezone correctness:** the business runs in a no-DST timezone (UTC+3), the operator
-   lives in a DST one. A UTC cron (`0 19 * * *`) delivers at exactly 22:00 business-local
-   time year-round; a laptop-local cron drifted and was retired.
-5. **Attribution without ad-platform APIs.** Lead attribution reads CRM properties written
-   at capture time by an upstream pipeline (gclid shorteners on landing pages, messaging
-   webhook payload parsing for Meta click-to-WhatsApp ad IDs) — so the nightly brief can
-   say "3 of today's leads came from paid ads and none were called" without touching the
-   Meta or Google Ads APIs at report time.
-6. **Cohort follow-through turns a snapshot into a funnel tracker.** Each brief re-checks
-   the *previous* day's leads by current CRM status: anyone still in the initial status
-   after 24h is a process failure, flagged with a name and an owner.
+| Decision | Alternative rejected | Why this design wins |
+|---|---|---|
+| **Prompt-as-system**: the agent side ships zero code; the versioned prompt is the spec | A LangGraph/custom orchestrator service running 24/7 | Nothing to host, patch, or monitor on the agent side; iteration is a prompt edit, reviewable like config. Cost follows usage (one short session/day) |
+| **Credential split by blast radius**: agent holds a token that can only trigger the fixed email; the Gmail refresh token lives only in the relay's env store | Mail credentials available to the agent for direct sending | Prompts are config, not vaults — they are displayed and copied in dashboards. Worst case for a leaked agent token: unwanted KPI emails to two fixed addresses ([`test_recipients_cannot_be_overridden_by_request`](evals/test_relay.py)) |
+| **Work within the sandbox egress allowlist** (two approved hosts) rather than around it | Proxying all traffic through a permissive gateway | The allowlist is a security control; the relay design satisfies delivery *inside* it. Every outbound host is enumerable in one place |
+| **Stdlib-only operational scripts** ([`src/scripts/`](src/scripts/)) | Google/CRM SDK clients | Zero-install execution on bare PaaS or laptop; no dependency drift in code nobody babysits. The trade: ~30 lines of manual OAuth per script, paid once |
+| **UTC cron for a no-DST business timezone** | Operator-local scheduling | The clinic runs UTC+3 year-round; the operator's timezone observes DST. `0 19 * * *` UTC lands at exactly 22:00 clinic time every day of the year — the operator-local version drifted an hour seasonally and was retired |
 
-## Operational history
+## 4. Guardrails, evals & production readiness
 
-- Runs nightly since late Nov 2026; agent-side success rate 100% (every scheduled fire
-  produced a complete brief, including through a week-long delivery outage).
-- One production incident, diagnosed across three log layers and root-caused to OAuth app
-  publishing status — full writeup in [POSTMORTEM.md](POSTMORTEM.md).
+**Guardrails in the code and prompt (all verifiable in this repo):**
 
-## Repo layout
+- **Read-only CRM mandate** stated first in the prompt; the delivery step is the only
+  side effect the agent is instructed to perform.
+- **Recipients immutable per request** — fixed in relay env, ignored in payloads
+  (tested).
+- **AuthN hardening** — constant-time token comparison; 503 when unconfigured; generic
+  error bodies ([`src/relay/main.py`](src/relay/main.py)).
+- **Input bounds** — empty-payload 422, 200 KB cap (413), subject truncation.
+- **Untrusted-content escaping** — agent output is HTML-escaped before entering email
+  (tested against script injection).
+- **Failure transparency** — per-source failure notes; retry-then-push fallback;
+  "never skip silently" is an explicit prompt instruction.
+- **Known tool constraints pre-baked** into the prompt (which CRM tools work, which
+  fail on scope) so runs don't burn calls rediscovering them.
 
+**Evals present** ([`evals/`](evals/)): pytest suite covering the deterministic
+delivery path — authentication, payload validation, recipient immutability, and
+markdown-rendering correctness including HTML escaping (11 tests, all passing). Run
+with `pytest` after the Quickstart install.
+
+**Roadmap / next steps for production:**
+
+- **Agent-output evals**: golden-day regression set — replay a frozen day of CRM
+  fixtures through the prompt and score section completeness, KPI arithmetic, and
+  flag precision/recall against hand-labeled truth.
+- **Attribution reconciliation check**: weekly job comparing brief-reported ad-lead
+  counts against ad-platform exports; alert on drift > [INSERT METRIC: threshold].
+- **Dead-man's switch**: if no successful send is recorded by 23:00 clinic time,
+  page the operator through a channel independent of both email and the agent
+  platform (the postmortem's detection-gap lesson —
+  [`docs/POSTMORTEM.md`](docs/POSTMORTEM.md)).
+- **Token-lifecycle monitoring**: scheduled probe of the refresh-token exchange,
+  alerting on `invalid_grant` before the nightly run hits it.
+
+**Operational history:** nightly since late Nov 2026. Agent-side completion rate
+100% across all scheduled fires, including through a 7-day delivery outage
+(root-caused to OAuth app publishing status; full incident writeup with timeline and
+lessons in [`docs/POSTMORTEM.md`](docs/POSTMORTEM.md)).
+
+## 5. Quickstart & sample execution trace
+
+```bash
+git clone https://github.com/aeulusan/clinic-ops-agent && cd clinic-ops-agent
+python3 -m venv .venv && source .venv/bin/activate
+pip install fastapi httpx pydantic-settings uvicorn pytest
+
+pytest                                   # relay evals
+cp .env.example .env                     # fill in your values
+uvicorn src.relay.main:app --port 8000   # run the relay locally
 ```
-prompts/daily-brief.template.md   # the agent's full nightly prompt (placeholders)
-relay/main.py                     # FastAPI /send-brief endpoint + Gmail transport
-relay/requirements.txt
-scripts/gsc_snapshot.py           # Search Console daily clicks/queries (stdlib only)
-scripts/send_report.py            # local Gmail-API sender (stdlib only)
-scripts/conversations_snapshot.py # response-time / SLA measurement vs 1-hour standard
-.env.example                      # every secret and identifier this system needs
+
+Exercise the relay (with `BRIEF_SEND_TOKEN` set and SMTP or Gmail vars configured):
+
+```bash
+curl -X POST localhost:8000/send-brief \
+  -H "Content-Type: application/json" -H "X-Brief-Token: $BRIEF_SEND_TOKEN" \
+  -d '{"subject":"Test brief","markdown":"# It works\n\n| KPI | Today |\n|---|---|\n| Leads | 14 |"}'
+# → {"ok": true}
 ```
 
-All scripts are dependency-free standard-library Python by design: they run on a bare
-PaaS instance or a laptop with no package installs, which removes a whole class of
-"works on my machine" failures from a system nobody babysits.
+**Sample execution trace** — sanitized excerpt of a real nightly run's log shape
+(names/figures fictional; full example output in
+[`examples/sample-brief.md`](examples/sample-brief.md)):
+
+```text
+19:07:15  user      → [prompt: daily-brief, 6.1 KB]
+19:07:19  tool_use  ToolSearch        {"query":"crm sql search"}        # loads CRM tools
+19:07:23  tool_use  Bash              curl forum recent-posts p1,p2     # 200, 24 KB
+19:07:31  tool_use  crm.search        CONTACT createdate>=D-1           # 14 new leads
+19:07:33  tool_use  crm.search        CONTACT createdate BETWEEN D-2..D-1  # cohort: 12
+19:07:34  tool_use  crm.search        NOTE  hs_createdate>=D-1          # 11 inbound msgs
+19:07:36  tool_use  crm.sql           SELECT owner, COUNT(*) FROM CALL… # per-rep calls
+19:07:37  tool_use  crm.search        DEAL  stage_entered>=D-1          # 1 won, 1 lost
+19:07:57  tool_use  web_search        ×4 clinic-mention queries         # 1 new thread
+19:08:24  tool_use  Bash              POST relay /send-brief            # HTTP 200 {"ok":true}
+19:08:49  result    success  turns=21  duration=91s
+```
+
+---
+
+**Repo map:** [`prompts/`](prompts/) agent spec · [`src/relay/`](src/relay/) delivery
+service · [`src/scripts/`](src/scripts/) stdlib operational tools ·
+[`evals/`](evals/) tests · [`examples/`](examples/) fictional sample output ·
+[`docs/POSTMORTEM.md`](docs/POSTMORTEM.md) incident writeup

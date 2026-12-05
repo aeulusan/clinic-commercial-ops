@@ -1,0 +1,18 @@
+[project]
+name = "clinic-ops-agent"
+version = "1.0.0"
+description = "Nightly clinic KPI brief: scheduled cloud AI agent + authenticated email relay (sanitized showcase)"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi",
+    "httpx",
+    "pydantic-settings",
+    "uvicorn",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["evals"]
+pythonpath = ["."]
