@@ -1,7 +1,7 @@
 [project]
-name = "clinic-ops-agent"
+name = "clinic-commercial-ops"
 version = "1.0.0"
-description = "Nightly clinic KPI brief: scheduled cloud AI agent + authenticated email relay (sanitized showcase)"
+description = "Nightly commercial-ops brief for a clinic: scheduled cloud AI agent + authenticated email relay (sanitized showcase; no medical data)"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi",

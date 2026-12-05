@@ -1,6 +1,11 @@
-# Clinic Ops Agent
+# Clinic Commercial Ops Agent
 
-**A scheduled cloud AI agent that compiles a nightly executive KPI brief for a medical clinic's owners — CRM activity, ad attribution, lead-SLA compliance, and reputation monitoring — delivered by email with zero laptop dependency, using a single-agent ReAct-style tool loop and a deterministic delivery relay.**
+**A scheduled cloud AI agent that compiles a nightly executive brief on a medical clinic's *commercial* operations — sales activity, lead flow with ad attribution, response-SLA compliance, and online reputation — delivered by email with zero laptop dependency, using a single-agent ReAct-style tool loop and a deterministic delivery relay.**
+
+**Scope:** commercial/revenue operations only. The system touches no medical records,
+no clinical systems, and no treatment data — it reads CRM sales records and public web
+sources. That boundary is deliberate and enforced by what the agent is connected to,
+not just by instruction.
 
 Sanitized showcase of a production system: identical architecture and code, with every
 credential, identifier, and business figure replaced by placeholders or fictional data.
@@ -13,7 +18,9 @@ A clinic owner managing remotely needs one answer every evening: *what happened 
 and what is slipping?* The raw signals exist but are scattered — CRM records, WhatsApp
 and Instagram messages logged as free-text notes (in Turkish), per-stage deal
 timestamps, patient forums, review sites. Before this system, assembling that picture
-meant manual CRM spelunking or not knowing.
+meant manual CRM spelunking or not knowing. (This problem domain is what the industry
+calls revenue operations, or RevOps; this repo says "commercial ops" because it's
+plainer.)
 
 **Why deterministic code alone fails here:** half the signal is semi-structured text
 requiring judgment — classifying a Turkish DM as a price inquiry versus a complication
@@ -129,7 +136,7 @@ lessons in [`docs/POSTMORTEM.md`](docs/POSTMORTEM.md)).
 ## 5. Quickstart & sample execution trace
 
 ```bash
-git clone https://github.com/aeulusan/clinic-ops-agent && cd clinic-ops-agent
+git clone https://github.com/aeulusan/clinic-commercial-ops && cd clinic-commercial-ops
 python3 -m venv .venv && source .venv/bin/activate
 pip install fastapi httpx pydantic-settings uvicorn pytest
 
