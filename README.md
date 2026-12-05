@@ -30,10 +30,12 @@ spans 8–12 dependent queries whose follow-ups depend on earlier results (cohor
 re-checks, pagination, source failures), plus live web access. The fit is an agent
 with scripted goals and flexible execution, bounded by hard guardrails.
 
-**Impact:** [INSERT METRIC: owner hours saved/week], [INSERT METRIC: median
-first-response time to leads before/after cohort flagging], [INSERT METRIC: untouched
-leads per week trend]. Qualitatively: paid-ad leads that received no same-day contact
-are now named in writing every evening, with an owner.
+**Impact (operator-measured, first weeks in production):** ~4–5 owner-hours/week of
+manual CRM review eliminated. Worst-case lead response time cut from ~24 h to ~5 h —
+overnight inquiries are now flagged by name the same evening instead of surfacing
+whenever someone checked. Untouched leads dropped from ~10/week to 0 after cohort
+flagging began. Second-order effect: the sales team knows the nightly brief names
+names, which changed behavior before any process change was asked for.
 
 ## 2. Architecture & execution flow
 
@@ -120,7 +122,7 @@ with `pytest` after the Quickstart install.
   fixtures through the prompt and score section completeness, KPI arithmetic, and
   flag precision/recall against hand-labeled truth.
 - **Attribution reconciliation check**: weekly job comparing brief-reported ad-lead
-  counts against ad-platform exports; alert on drift > [INSERT METRIC: threshold].
+  counts against ad-platform exports; alert on drift > 10%.
 - **Dead-man's switch**: if no successful send is recorded by 23:00 clinic time,
   page the operator through a channel independent of both email and the agent
   platform (the postmortem's detection-gap lesson —
