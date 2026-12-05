@@ -44,12 +44,16 @@ GATHER — CRM:
 3. Calls: with duration (ms). Connected = ≥ 30s.
 4. Tasks and meetings: tasks titled like {{AUTOMATION_TASK_PATTERNS}} are automation,
    not human activity — count them separately.
-5. Deals: filter by per-stage entry timestamp since yesterday. Created in window = new;
-   others = moved. Wins/losses = entered won/lost stage in window (names + amounts).
+5. Deal WINS only: entered the won stage since yesterday (names + amounts). Deal-stage
+   movement is not reported — lead progress is tracked at the contact level via lead
+   status, not pipeline stages.
 6. FOLLOW-THROUGH COHORT: contacts created in the PREVIOUS day's window (BETWEEN two
    days ago 22:00 and yesterday 22:00 business-local). Classify each by CURRENT lead
    status: untouched / reach attempts / progressing / won / closed out. Exclude obvious
    non-leads (vendor emails).
+7. PAST-7-DAY WORK CHECK: contacts created 8..2 days ago, still OPEN by lead status.
+   Days since last touch from last-contacted timestamp. Report how many were touched
+   in the last 24h; list stale ones (>48h idle) with name, owner, status, days idle.
 
 GATHER — forums & web (read-only):
 a. {{FORUM_NAME}}: curl the recent-posts pages (server-rendered). Flag ANY post
@@ -63,9 +67,10 @@ KPI table (new leads by channel; attribution split; deals new/moved/won €/lost
 made/connected; inbound messages + overnight + unanswered; yesterday's cohort
 progressing/stuck/untouched/won; new web mentions), then sections:
 1. Sales activity — one line per salesperson with real human activity.
-2. Deal movements — name → stage, owner; wins/losses with amounts.
+2. Wins — closed-won deals: name, amount, owner (no other deal-stage reporting).
 3. New leads & attribution — high-intent leads by name; which ads brought leads.
 4. Yesterday's leads follow-through — FLAG anyone still untouched, with name and owner.
+5. Past-week leads still being worked? — X of Y open leads touched in 24h; stale list.
 5. Inbound messages — themes; FLAG complaints/complication worries; likely-unanswered
    list, overnight first.
 6. Post-op — the post-op coordinator's activity; any message reading like a
