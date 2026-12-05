@@ -16,8 +16,8 @@ credential, identifier, and business figure replaced by placeholders or fictiona
 
 A clinic owner managing remotely needs one answer every evening: *what happened today,
 and what is slipping?* The raw signals exist but are scattered — CRM records, WhatsApp
-and Instagram messages logged as free-text notes (in Turkish), per-stage deal
-timestamps, patient forums, review sites. Before this system, assembling that picture
+and Instagram messages logged as free-text notes (in Turkish), a lead-status
+funnel at the contact level, patient forums, review sites. Before this system, assembling that picture
 meant manual CRM spelunking or not knowing. (This problem domain is what the industry
 calls revenue operations, or RevOps; this repo says "commercial ops" because it's
 plainer.)
@@ -72,7 +72,7 @@ flowchart LR
 3. **Synthesize** — leads classified by attribution properties (Meta click-to-WhatsApp
    ad ID → Meta; gclid/paid-search source → Google Ads); cohort members bucketed by a
    lead-status funnel map; automation tasks separated from human activity by title
-   pattern; the brief written to a fixed 9-section format with evidence-backed
+   pattern; the brief written to a fixed 10-section format with evidence-backed
    "key issues."
 4. **Deliver** — the agent POSTs `{subject, markdown}` to the relay with a shared-secret
    header. The relay authenticates (constant-time compare), validates, renders HTML,
@@ -168,7 +168,7 @@ curl -X POST localhost:8000/send-brief \
 19:07:33  tool_use  crm.search        CONTACT createdate BETWEEN D-2..D-1  # cohort: 12
 19:07:34  tool_use  crm.search        NOTE  hs_createdate>=D-1          # 11 inbound msgs
 19:07:36  tool_use  crm.sql           SELECT owner, COUNT(*) FROM CALL… # per-rep calls
-19:07:37  tool_use  crm.search        DEAL  stage_entered>=D-1          # 1 won, 1 lost
+19:07:37  tool_use  crm.search        DEAL  entered_won>=D-1            # wins only
 19:07:57  tool_use  web_search        ×4 clinic-mention queries         # 1 new thread
 19:08:24  tool_use  Bash              POST relay /send-brief            # HTTP 200 {"ok":true}
 19:08:49  result    success  turns=21  duration=91s
