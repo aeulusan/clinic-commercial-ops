@@ -14,6 +14,17 @@
 | Yesterday's cohort (12) | 8 progressing · 2 unreachable · 1 untouched · 1 won |
 | New forum/web mentions | 1 |
 
+**30-day conversion by channel**
+
+| Channel | Leads 30d | Won | Conv % | Still open |
+|---|---|---|---|---|
+| Paid Meta | 96 | 3 | 3.1% | 41 |
+| Organic Meta | 88 | 1 | 1.1% | 35 |
+| Paid Google | 149 | 4 | 2.7% | 63 |
+| Organic Google | 12 | 0 | 0% | 5 |
+
+*Trailing-30-day rates are right-censored — recent leads haven't had time to convert; small organic samples swing hard.*
+
 ## 1. Sales activity
 - **Rep A** — 12 calls (6 connected, 23 min total), 4 follow-up notes, won Deal "C.K." (€2,900).
 - **Rep B** — 7 calls (2 connected), 3 notes ("teklif gönderildi", "foto istendi"); automation: 18 auto-tasks.

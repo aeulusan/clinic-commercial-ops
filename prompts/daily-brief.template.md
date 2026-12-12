@@ -54,6 +54,12 @@ GATHER — CRM:
 7. PAST-7-DAY WORK CHECK: contacts created 8..2 days ago, still OPEN by lead status.
    Days since last touch from last-contacted timestamp. Report how many were touched
    in the last 24h; list stale ones (>48h idle) with name, owner, status, days idle.
+8. 30-DAY CONVERSION BY CHANNEL: four SQL aggregations over contacts created in the
+   last 30 days, each GROUP BY lead status, with one WHERE filter per channel bucket
+   ({{PAID_META_FILTER}}, {{ORGANIC_META_FILTER}}, {{PAID_GOOGLE_FILTER}},
+   {{ORGANIC_GOOGLE_FILTER}} — filters pre-verified in SQL during development, since
+   not every CRM property aggregates reliably). Per bucket: total leads, won,
+   conversion % = won/total, still-open count.
 
 GATHER — forums & web (read-only):
 a. {{FORUM_NAME}}: curl the recent-posts pages (server-rendered). Flag ANY post
@@ -62,10 +68,13 @@ b. Web search: {{CLINIC_KEYWORDS}} on review/complaint/forum sites. Only report 
    that appear posted within ~7 days. Sites that block direct fetching: rely on search
    results only; do not fight blocks.
 
-WRITE THE BRIEF (markdown, concise, under 800 words):
-KPI table (new leads by channel; attribution split; deals new/moved/won €/lost; calls
+WRITE THE BRIEF (markdown, concise, under 900 words):
+KPI table (new leads by channel; attribution split; deals WON only; calls
 made/connected; inbound messages + overnight + unanswered; yesterday's cohort
-progressing/stuck/untouched/won; new web mentions), then sections:
+progressing/stuck/untouched/won; new web mentions), then a compact 30-day
+conversion table (| Channel | Leads 30d | Won | Conv % | Still open |) for
+paid/organic Meta and Google with a one-line caveat that recent leads haven't had
+time to convert, then sections:
 1. Sales activity — one line per salesperson with real human activity.
 2. Wins — closed-won deals: name, amount, owner (no other deal-stage reporting).
 3. New leads & attribution — high-intent leads by name; which ads brought leads.
