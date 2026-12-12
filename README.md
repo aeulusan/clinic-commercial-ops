@@ -168,7 +168,7 @@ curl -X POST localhost:8000/send-brief \
 19:07:33  tool_use  crm.search        CONTACT createdate BETWEEN D-2..D-1  # cohort: 12
 19:07:34  tool_use  crm.search        NOTE  hs_createdate>=D-1          # 11 inbound msgs
 19:07:36  tool_use  crm.sql           SELECT owner, COUNT(*) FROM CALL… # per-rep calls
-19:07:37  tool_use  crm.search        DEAL  entered_won>=D-1            # wins only
+19:07:37  tool_use  crm.search        DEAL  entered_won BETWEEN run-1..now  # wins, once
 19:07:57  tool_use  web_search        ×4 clinic-mention queries         # 1 new thread
 19:08:24  tool_use  Bash              POST relay /send-brief            # HTTP 200 {"ok":true}
 19:08:49  result    success  turns=21  duration=91s

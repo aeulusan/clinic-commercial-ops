@@ -24,9 +24,13 @@ TOOLS (do not waste calls rediscovering):
 - CRM via the MCP connector: the SQL tool works — prefer it for counts/aggregations
   (SELECT owner_id, COUNT(*) FROM CALL WHERE created >= 'YYYY-MM-DD' GROUP BY owner_id).
   The object-search tool works for record details and precise timestamp windows
-  (BETWEEN with value/highValue). The conversations tool FAILS with a permission error —
-  do not call it. If the connector is entirely unavailable, still produce and send the
-  rest of the brief, noting the failure.
+  (BETWEEN with value/highValue). The property-history tool works for field-change
+  timestamps — used for the first-touch SLA check. The conversations tool FAILS with a
+  permission error — do not call it. If the connector is entirely unavailable, still
+  produce and send the rest of the brief, noting the failure.
+- Attribution properties: use {{META_AD_ID_PROP}} / {{META_CAMPAIGN_PROP}}. A
+  look-alike legacy property exists that is never populated — property choices were
+  verified against live records during development, never assumed from names.
 - Web: web search, web fetch, and Bash with curl. There is no browser.
 - Owner ID → name map: {{OWNER_ID_MAP}}
 - Deal pipeline stages: {{PIPELINE_STAGE_MAP}}
@@ -44,9 +48,10 @@ GATHER — CRM:
 3. Calls: with duration (ms). Connected = ≥ 30s.
 4. Tasks and meetings: tasks titled like {{AUTOMATION_TASK_PATTERNS}} are automation,
    not human activity — count them separately.
-5. Deal WINS only: entered the won stage since yesterday (names + amounts). Deal-stage
-   movement is not reported — lead progress is tracked at the contact level via lead
-   status, not pipeline stages.
+5. Deal WINS only: entered the won stage BETWEEN the previous run and now — never a
+   midnight-based filter, so each win is reported exactly once across nightly runs
+   (names + amounts). Deal-stage movement is not reported — lead progress is tracked
+   at the contact level via lead status, not pipeline stages.
 6. FOLLOW-THROUGH COHORT: contacts created in the PREVIOUS day's window (BETWEEN two
    days ago 22:00 and yesterday 22:00 business-local). Classify each by CURRENT lead
    status: untouched / reach attempts / progressing / won / closed out. Exclude obvious
@@ -60,6 +65,12 @@ GATHER — CRM:
    {{ORGANIC_GOOGLE_FILTER}} — filters pre-verified in SQL during development, since
    not every CRM property aggregates reliably). Per bucket: total leads, won,
    conversion % = won/total, still-open count.
+9. FIRST-TOUCH SLA (standard: first human touch within {{SLA}}): for each of today's
+   leads, time-to-first-touch = earliest lead-status change away from the initial
+   status (via the property-history tool) after creation. Still in initial status =
+   untouched. Compute X of Y within SLA; list every breach with name, owner, lead age.
+   Exclude leads created within the last SLA window (too soon to judge). If the
+   history tool fails, say so and skip — never approximate from last-modified.
 
 GATHER — forums & web (read-only):
 a. {{FORUM_NAME}}: curl the recent-posts pages (server-rendered). Flag ANY post
@@ -69,15 +80,18 @@ b. Web search: {{CLINIC_KEYWORDS}} on review/complaint/forum sites. Only report 
    results only; do not fight blocks.
 
 WRITE THE BRIEF (markdown, concise, under 900 words):
-KPI table (new leads by channel; attribution split; deals WON only; calls
-made/connected; inbound messages + overnight + unanswered; yesterday's cohort
+KPI table with FIXED rows and channel buckets, identical every day so days are
+comparable (new leads by fixed channel buckets; attribution split; first-touch
+within SLA: X of Y + breach count; deals WON only; calls made/connected; inbound
+messages + overnight + unanswered; yesterday's cohort
 progressing/stuck/untouched/won; new web mentions), then a compact 30-day
 conversion table (| Channel | Leads 30d | Won | Conv % | Still open |) for
 paid/organic Meta and Google with a one-line caveat that recent leads haven't had
 time to convert, then sections:
 1. Sales activity — one line per salesperson with real human activity.
 2. Wins — closed-won deals: name, amount, owner (no other deal-stage reporting).
-3. New leads & attribution — high-intent leads by name; which ads brought leads.
+3. New leads & attribution — high-intent leads by name; which ads brought leads,
+   naming the campaign ({{META_CAMPAIGN_PROP}}) with per-campaign lead counts.
 4. Yesterday's leads follow-through — FLAG anyone still untouched, with name and owner.
 5. Past-week leads still being worked? — X of Y open leads touched in 24h; stale list.
 5. Inbound messages — themes; FLAG complaints/complication worries; likely-unanswered

@@ -7,6 +7,7 @@
 |---|---|
 | New leads | 14 (Instagram DM 6 / WhatsApp 7 / website form 1) |
 | Attribution | Meta ads 4 · Google Ads 2 · organic/direct 7 · unknown 1 |
+| First-touch ≤1h | 11 of 13 (2 breaches) |
 | Deals won | 1 (€2,900) |
 | Past-7-day open leads touched in last 24h | 9 of 11 (2 stale) |
 | Calls made / connected (≥30s) | 19 / 8 |
@@ -33,7 +34,8 @@
 - **C.K. — €2,900 (Rep A).** Lead went DM → offer → consult → deposit in 9 days.
 
 ## 3. New leads & attribution
-- High intent: **E.D.** (asked price + dates, Meta ad `23851234567890123`), **S.Y.** (asked for women's-procedure consult, organic DM).
+- High intent: **E.D.** (asked price + dates, Meta campaign "TR | Hair | WA Booked | 2026-11"), **S.Y.** (asked for women's-procedure consult, organic DM).
+- Per campaign: "TR | Hair | WA Booked | 2026-11" 3 leads · "EN | Intl | WA | 2026-10" 1 lead.
 - Both Meta-ad leads received first contact within 40 minutes.
 
 ## 4. Yesterday's leads follow-through
@@ -53,7 +55,7 @@
 - One new forum thread comparing clinics in the region mentions the clinic neutrally (link in run log). No reviews or complaints found this window.
 
 ## 9. Key issues observed
-- Lead "H.A." untouched for 26h (owner: Rep B) — breaks the 1-hour first-touch standard.
+- First-touch SLA breaches: "R.O." (Rep A, touched after 2h 40m), "H.A." (Rep B, still untouched at 26h) — standard is 1 hour.
 - Rep B connect rate 2/7 with no retry notes after 14:00.
 - Post-op message from D.K. awaiting reply at report time.
 
