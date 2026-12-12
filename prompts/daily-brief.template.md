@@ -80,7 +80,9 @@ GATHER — CRM:
    the ONLY source that sees rep replies; CRM notes never record outbound messages.
    Use it as the authoritative answered/unanswered signal, and cross-check any
    "untouched" or "stale" lead against it before flagging — an answered chat with an
-   unchanged status is "worked via chat, status not updated", not neglected.
+   unchanged status is "worked via chat, status not updated", not neglected. The
+   relay retains ~90 days of rows and serves windows up to 30 days, so the week-level
+   staleness check runs on real reply timestamps (last_replied_at), not CRM guesses.
 
 GATHER — forums & web (read-only):
 a. {{FORUM_NAME}}: curl the recent-posts pages (server-rendered). Flag ANY post
