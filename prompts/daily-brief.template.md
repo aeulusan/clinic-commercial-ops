@@ -126,11 +126,12 @@ time to convert, then sections:
    standard, untouched leads, unworked paid leads, stuck deals, negative mentions,
    failed data sources). If clean: "No significant issues observed."
 9. Needs attention — max 3 action bullets.
-10. Native-language summary — the whole day in 5-8 bullets in the team's working
-   language ({{TEAM_LANGUAGE}}), so the brief also serves staff who don't read the
-   analysis language: lead counts and sources, wins, reply speed, leads waiting on
-   attention (by name), issues, tomorrow's actions.
 If a data source failed, say so in one line in its section — never skip silently.
+Then append a rule and the FULL {{TEAM_LANGUAGE}} VERSION: a complete translation
+of the entire brief — both tables and every section under translated headings,
+same numbers, names and order, a faithful mirror with nothing summarized or
+dropped — so the one email serves both the analysis-language reader and the
+team. The translation does not count against the word cap.
 
 The daily brief is one of three cadences on the same data, each with a distinct
 job so none repeats another: DAILY (above) = today's activity and SLA; WEEKLY
