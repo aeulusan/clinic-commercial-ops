@@ -83,6 +83,10 @@ GATHER — CRM:
    unchanged status is "worked via chat, status not updated", not neglected. The
    relay retains ~90 days of rows and serves windows up to 30 days, so the week-level
    staleness check runs on real reply timestamps (last_replied_at), not CRM guesses.
+   A companion endpoint serves the full two-way text of a single chat for quoting
+   evidence on flagged conversations — the only machine-readable copy of those
+   threads, since the CRM stores the messaging integration's cards as app-private
+   timeline events that no third-party API client can read back.
 11. INBOX THREADS: list CRM-inbox conversations updated in the window (email, website
    forms, Messenger, live chat — a scope the CRM only granted after an explicit
    re-authentication with the permission ticked). Thread summaries show both sides;
