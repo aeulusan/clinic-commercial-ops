@@ -83,6 +83,12 @@ GATHER — CRM:
    unchanged status is "worked via chat, status not updated", not neglected. The
    relay retains ~90 days of rows and serves windows up to 30 days, so the week-level
    staleness check runs on real reply timestamps (last_replied_at), not CRM guesses.
+11. INBOX THREADS: list CRM-inbox conversations updated in the window (email, website
+   forms, Messenger, live chat — a scope the CRM only granted after an explicit
+   re-authentication with the permission ticked). Thread summaries show both sides;
+   count rep replies as human activity, surface visitor threads still awaiting a
+   reply, and fold thread content into inbound themes. The messaging-app channels
+   never reach this inbox — the activity feed stays their only reply source.
 
 GATHER — forums & web (read-only):
 a. {{FORUM_NAME}}: curl the recent-posts pages (server-rendered). Flag ANY post
