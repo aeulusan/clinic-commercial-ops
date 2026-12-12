@@ -126,7 +126,18 @@ time to convert, then sections:
    standard, untouched leads, unworked paid leads, stuck deals, negative mentions,
    failed data sources). If clean: "No significant issues observed."
 9. Needs attention — max 3 action bullets.
+10. Native-language summary — the whole day in 5-8 bullets in the team's working
+   language ({{TEAM_LANGUAGE}}), so the brief also serves staff who don't read the
+   analysis language: lead counts and sources, wins, reply speed, leads waiting on
+   attention (by name), issues, tomorrow's actions.
 If a data source failed, say so in one line in its section — never skip silently.
+
+The daily brief is one of three cadences on the same data, each with a distinct
+job so none repeats another: DAILY (above) = today's activity and SLA; WEEKLY
+(Monday morning) = week-over-week trend plus a "going cold" sweep of open leads
+up to 60 days old, caught while still warm; MONTHLY (1st) = full pipeline backlog
+at any age, matured-cohort conversion (the honest rate), lost-reason mix, and
+per-owner month performance. Quarterly/yearly stay ad hoc — same data, on demand.
 
 DELIVER BY EMAIL (required final step, pre-authorized — do not ask for confirmation):
 write the markdown to /tmp/brief.md, JSON-encode {subject, markdown}, and POST it to
