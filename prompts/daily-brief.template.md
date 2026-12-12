@@ -68,9 +68,19 @@ GATHER — CRM:
 9. FIRST-TOUCH SLA (standard: first human touch within {{SLA}}): for each of today's
    leads, time-to-first-touch = earliest lead-status change away from the initial
    status (via the property-history tool) after creation. Still in initial status =
-   untouched. Compute X of Y within SLA; list every breach with name, owner, lead age.
-   Exclude leads created within the last SLA window (too soon to judge). If the
-   history tool fails, say so and skip — never approximate from last-modified.
+   untouched — unless the activity feed (item 10) shows their chat answered, which
+   counts as the first touch. Compute X of Y within SLA; list every breach with name,
+   owner, lead age. Exclude leads created within the last SLA window (too soon to
+   judge). If the history tool fails, say so and skip — never approximate from
+   last-modified.
+10. LIVE CHAT ACTIVITY FEED: GET {{RELAY_URL}}/brief/lead-activity?hours=24 with the
+   same shared-secret header — per-chat reply ground truth served by the relay from
+   its own SLA store (inbound counts, answered/unanswered, reply-latency medians,
+   oldest unanswered age, last snippet). The messaging platform's webhook stream is
+   the ONLY source that sees rep replies; CRM notes never record outbound messages.
+   Use it as the authoritative answered/unanswered signal, and cross-check any
+   "untouched" or "stale" lead against it before flagging — an answered chat with an
+   unchanged status is "worked via chat, status not updated", not neglected.
 
 GATHER — forums & web (read-only):
 a. {{FORUM_NAME}}: curl the recent-posts pages (server-rendered). Flag ANY post
@@ -82,7 +92,8 @@ b. Web search: {{CLINIC_KEYWORDS}} on review/complaint/forum sites. Only report 
 WRITE THE BRIEF (markdown, concise, under 900 words):
 KPI table with FIXED rows and channel buckets, identical every day so days are
 comparable (new leads by fixed channel buckets; attribution split; first-touch
-within SLA: X of Y + breach count; deals WON only; calls made/connected; inbound
+within SLA: X of Y + breach count; reply latency median/slowest + unanswered chats,
+from the feed; deals WON only; calls made/connected; inbound
 messages + overnight + unanswered; yesterday's cohort
 progressing/stuck/untouched/won; new web mentions), then a compact 30-day
 conversion table (| Channel | Leads 30d | Won | Conv % | Still open |) for

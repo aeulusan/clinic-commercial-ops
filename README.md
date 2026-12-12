@@ -51,7 +51,8 @@ flowchart LR
     AGENT -- "egress allowlist" --> FORUM["Patient forum<br/>(server-rendered HTML)"]
     AGENT -- "built-in tool" --> WS["Web search"]
 
-    AGENT -- "POST /send-brief<br/>X-Brief-Token (weak secret)" --> RELAY["Delivery relay<br/>src/relay/main.py<br/>FastAPI, always-on PaaS"]
+    AGENT -- "GET /brief/lead-activity<br/>(reply ground truth)" --> RELAY
+    AGENT -- "POST /send-brief<br/>X-Brief-Token (weak secret)" --> RELAY["Delivery + activity relay<br/>src/relay/main.py<br/>FastAPI, always-on PaaS"]
     RELAY -- "refresh→access token" --> OAUTH["Google OAuth"]
     RELAY -- "messages.send<br/>(send-only scope)" --> INBOX["Fixed recipients<br/>(env, never request)"]
 
@@ -67,8 +68,13 @@ flowchart LR
 2. **Gather (tool loop)** — 8–12 CRM calls via the MCP connector: SQL-style aggregates
    (calls per rep), record searches (note bodies, attribution properties), and a
    timestamp-window query re-fetching *yesterday's* lead cohort to check current
-   status. In parallel: a direct fetch of the patient forum's recent-posts pages
-   (through the sandbox egress allowlist) and four web searches for clinic mentions.
+   status. One GET to the relay's read-only activity feed returns per-chat reply
+   ground truth from the production system's own SLA store — the messaging webhook
+   stream is the only place rep replies are visible, since CRM notes never record
+   outbound messages (the sanitized relay in this repo includes the delivery path;
+   the activity feed depends on the production SLA database). In parallel: a direct
+   fetch of the patient forum's recent-posts pages (through the sandbox egress
+   allowlist) and four web searches for clinic mentions.
 3. **Synthesize** — leads classified by attribution properties (Meta click-to-WhatsApp
    ad ID → Meta; gclid/paid-search source → Google Ads); cohort members bucketed by a
    lead-status funnel map; automation tasks separated from human activity by title
